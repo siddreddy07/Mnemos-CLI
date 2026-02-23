@@ -21,7 +21,7 @@ async function main() {
       spinner: 'aesthetic'
   }).start()
 
-  await new Promise((resolve)=> setTimeout(resolve,3000))
+  await new Promise((resolve)=> setTimeout(resolve,2000))
 
   spinner.succeed('AI Memory Loaded !')
 
@@ -51,22 +51,26 @@ while (true) {
 
   ailoading.start();
 
+
+  const platform = process.platform
+
   const response = await llm.invoke([
-    new SystemMessage(`You are a coding assistant with tool access.
+    new SystemMessage(`You are a cross-platform CLI assistant , now on ${process.platform} and inside it i'm using ${platform === "win32" ? 'powershell.exe' : '/bin/bash' }.
 
 Behavior contract:
 - Tool needed → return ONLY a tool call.
 - No tool needed → return ONLY text.
 - Never simulate tool output.
 - Never mix tool calls and text.
-- Never return empty responses.`),
+- Never return empty responses.
+- Never use terminal chain calling && because old v doesn't support and make the commands proeprly workable.`),
     new HumanMessage(`I was about to ask : ${answer}`),
   ]);
 
   ailoading.stop();
 
   if (response.tool_calls && response.tool_calls.length > 0) {
-    const aitoolres = await handleConsetToolCall(response.tool_calls, answer);
+    const aitoolres = await handleConsetToolCall(response.tool_calls,answer);
 
     console.log(
       chalk.magenta('Mnemos : '),

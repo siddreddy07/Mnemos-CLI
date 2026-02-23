@@ -9,9 +9,11 @@ const execAsync = util.promisify(exec)
 export const runTerminal = async ({ cmd }: { cmd: string } = { cmd: '' }) => {
   try {
 
-    const { stdout, stderr } = await execAsync(cmd,{
-  shell: 'powershell.exe'
-});
+    const shell = process.platform === 'win32' ? 'powershell.exe' : '/bin/bash'
+
+    console.log("Platform : ",shell)
+
+    const { stdout, stderr } = await execAsync(cmd,{shell});
     return stdout || stderr;
   } catch (error: any) {
     return error.stderr || error.stdout || error.message;
