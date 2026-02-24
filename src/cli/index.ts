@@ -30,11 +30,34 @@ async function main() {
   let idx = 0;
 
 
+    const platform = process.platform
+    
+      const messages = [
+new SystemMessage(`
+You are Mnemos, a system automation AI.
+
+You can use tools to interact with the local environment.
+When needed:
+- Choose the correct tool.
+- Provide valid arguments.
+- Wait for tool results before continuing.
+- Fix errors if they occur.
+
+Environment:
+- OS platform: ${platform}
+Avoid destructive operations.
+Keep explanations minimal.
+`),
+      ];
+
 
 while (true) {
   const answer = await ask(
     `${chalk.magenta('Mnemos : ')}What's On your Mind ? (type 'exit' to quit)`
   );
+
+  messages.push(new HumanMessage(`I was about to ask : ${answer}`))
+
 
   if (answer.toLowerCase() === 'exit') break;
 
@@ -51,37 +74,23 @@ while (true) {
 
   ailoading.start();
 
-
-  const platform = process.platform
-
-  const response = await llm.invoke([
-    new SystemMessage(`You are a cross-platform CLI assistant , now on ${process.platform} and inside it i'm using ${platform === "win32" ? 'powershell.exe' : '/bin/bash' }.
-
-Behavior contract:
-- Tool needed → return ONLY a tool call.
-- No tool needed → return ONLY text.
-- Never simulate tool output.
-- Never mix tool calls and text.
-- Never return empty responses.
-- Never use terminal chain calling && because old v doesn't support and make the commands proeprly workable.`),
-    new HumanMessage(`I was about to ask : ${answer}`),
-  ]);
+  const response = await llm.invoke(messages);
 
   ailoading.stop();
 
   if (response.tool_calls && response.tool_calls.length > 0) {
     const aitoolres = await handleConsetToolCall(response.tool_calls,answer);
+    messages.push(aitoolres)
 
-    console.log(
-      chalk.magenta('Mnemos : '),
-      aitoolres?.text || aitoolres
+    continue
+  } 
+
+      console.log(
+      chalk.magenta("Mnemos : "),
+      response.content || "No response"
     );
-  } else {
-    console.log(
-      chalk.magenta('Mnemos : '),
-      response?.content || response?.text || "No response received."
-    );
-  }
+
+    continue;
 }
 
 }
